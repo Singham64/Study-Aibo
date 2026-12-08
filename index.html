@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Start Now</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink:#27392d; --muted:#526356; --edge:#d3dbcc; --white:#fffef8;
+  --green:#355b43; --green-dark:#294834; --wash:#e9efe4; --paper:#ffeb9f;
+  --hand:"Bradley Hand","Segoe Print","Chalkboard SE","Comic Sans MS",cursive;
+}
+* {box-sizing:border-box}
+body {
+  margin:0; min-height:100vh; color:var(--ink); font:16px/1.5 system-ui,sans-serif;
+  background-color:#f0f1e6;
+  background-image:radial-gradient(ellipse at 15% 0,#ffffff55,transparent 65%);
+  transition:background-color .42s ease;
+}
+body[data-phase="reset"] {background-color:#dce6ed}
+body[data-phase="ready"] {background-color:#f6e8cf}
+body[data-phase="focus"],body[data-phase="paused"] {background-color:#d3e2cd}
+main {max-width:740px;margin:auto;padding:clamp(20px,5vw,56px) 18px 36px}
+header {display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative;margin-bottom:17px}
+.brand {display:inline-flex;align-items:center;gap:10px;font-weight:760;letter-spacing:-.025em}
+.home-action {font-size:.875rem;padding:6px 10px;margin-right:auto}
+.landing {text-align:center;padding-block:clamp(44px,10vw,84px)}
+.landing .row {justify-content:center}
+.landing p {max-width:38ch;margin-inline:auto}
+.home-action span {font-size:1.2em;line-height:1}
+.field-heading {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:16px 0 5px}
+.field-heading label {margin:0}
+.field-help {flex:none;width:28px;height:28px;padding:0;font-size:.875rem}
+.help-copy {font-size:.875rem;margin:4px 0 8px}
+.confetti {position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none}
+.confetti span {
+  position:absolute;top:27%;left:50%;width:7px;height:11px;border-radius:2px;
+  background:var(--color);animation:confetti-burst 1.2s var(--delay) ease-out both;
+}
+@keyframes confetti-burst {
+  from {opacity:0;transform:translate(0,0) rotate(0)}
+  12% {opacity:1}
+  68% {opacity:1}
+  to {opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--spin))}
+}
+.brand-mark {display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--green);color:white;font-size:12px;padding-left:2px}
+section {
+  position:relative;background:var(--white);border:1px solid var(--edge);border-radius:22px;
+  padding:clamp(22px,5vw,42px);box-shadow:0 2px 0 #35492e0a,0 18px 45px #34422b13;
+}
+h1 {font:500 clamp(2rem,6vw,3.5rem)/1.08 Georgia,serif;letter-spacing:-.045em;margin:0 0 15px;overflow-wrap:anywhere}
+h1:focus {outline:none}
+p {color:var(--muted);margin:0 0 15px}
+label {display:block;font-size:.9375rem;font-weight:650;margin:16px 0 5px}
+input,button {font:inherit;border:1px solid var(--edge);border-radius:9px;padding:10px 14px}
+input {width:100%;color:var(--ink);background:white;transition:border-color .16s}
+input::placeholder {color:#66746a}
+input:hover {border-color:#9cab9a}
+button {background:var(--wash);color:var(--ink);cursor:pointer;font-weight:650;transition:background .16s,transform .16s}
+button:hover {background:#dce8d9;transform:translateY(-1px)}
+button:active {transform:translateY(1px)}
+:where(button,input,summary,textarea):focus-visible {outline:2px solid #496d51;outline-offset:3px}
+.primary,button[aria-pressed=true] {background:var(--green);color:white;border-color:var(--green)}
+.primary:hover,button[aria-pressed=true]:hover {background:var(--green-dark)}
+.row {display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
+.presets {margin-top:9px}
+.presets button {padding:7px 13px;font-size:.9rem}
+#minutes,#usual-time {max-width:12rem}
+#usual-time {display:block;min-height:46px}
+.clock {
+  font-size:clamp(3.5rem,16vw,7rem);line-height:1.05;font-weight:620;
+  font-variant-numeric:tabular-nums;letter-spacing:-.075em;margin:18px 0 22px;
+}
+.quiet,.handoff,.recap,.working {text-align:center}
+.quiet .row,.handoff .row,.recap .row,.working .row {justify-content:center}
+small {display:block;color:var(--muted);margin-top:12px;font-size:.875rem}
+.handoff-label {color:var(--green);font-weight:750;margin-bottom:10px}
+.recap-win {display:inline-block;background:var(--wash);color:var(--green-dark);border-radius:9px;padding:9px 14px;font-weight:700}
+section > :first-child {animation:arrive .27s ease-out both}
+.handoff h1 {animation:arrive .35s .03s ease-out both}
+@keyframes arrive {from {opacity:0;transform:translateY(7px)} to {opacity:1;transform:none}}
+.park summary {
+  display:block;cursor:pointer;border:1px solid #d9bd66;border-radius:4px 4px 9px 4px;
+  padding:7px 12px;background:var(--paper);color:#463415;font-weight:700;
+  box-shadow:0 2px 0 #78561822;transform:rotate(-2deg);transition:transform .18s,background .18s;
+}
+.park summary:hover,.park[open] summary {transform:rotate(0);background:#ffe383}
+.park summary::-webkit-details-marker {display:none}
+.sticky {
+  position:absolute;z-index:2;right:2px;top:calc(100% + 9px);width:min(365px,100%);
+  padding:26px 19px 16px;background:linear-gradient(#e8c76955 0 17px,transparent 17px),var(--paper);
+  color:#44320e;border-radius:2px 2px 15px 2px;box-shadow:3px 12px 19px #4e3a2755;
+  transform:rotate(1deg);transform-origin:top right;
+}
+.sticky::after {
+  content:"";position:absolute;bottom:0;right:0;width:19px;height:19px;pointer-events:none;
+  background:linear-gradient(135deg,#d6b75e 48%,#fff3be 50%);border-radius:4px 0 12px 0;
+}
+.park:not([open]) .sticky {display:none}
+.park[open] .sticky {animation:unfold-note .36s cubic-bezier(.19,.85,.32,1.12) both}
+.park[data-closing] .sticky {animation:fold-note .2s ease-in both}
+@keyframes fold-note {
+  from {opacity:1;transform:perspective(500px) rotateX(0) rotate(1deg) scale(1)}
+  to {opacity:0;transform:perspective(500px) rotateX(-42deg) rotate(-6deg) scale(.87)}
+}
+.sticky label {margin:0 0 6px;font:700 1.35rem/1.35 var(--hand)}
+.sticky textarea {
+  display:block;width:100%;min-height:135px;resize:vertical;border:0;border-radius:3px;padding:0 3px;
+  color:inherit;background:repeating-linear-gradient(to bottom,transparent 0 28px,#7e642c44 28px 29px);
+  font:400 1.23rem/29px var(--hand);
+}
+.sticky textarea::placeholder {color:#655326}
+.sticky small {margin-top:8px;color:#5b4c25}
+@keyframes unfold-note {
+  from {opacity:0;transform:perspective(500px) rotateX(-48deg) rotate(-7deg) scale(.85)}
+  to {opacity:1;transform:perspective(500px) rotateX(0) rotate(1deg) scale(1)}
+}
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after {animation:none!important;transition:none!important}
+}
+</style>
+<main>
+<header>
+  <span class="brand"><span class="brand-mark" aria-hidden="true">▶</span>Start Now</span>
+  <button class="home-action" id="home" type="button" hidden><span aria-hidden="true">⌂</span> Home</button>
+  <details class="park" id="park">
+    <summary>Park a thought</summary>
+    <div class="sticky">
+      <label for="parked-note">Parked thoughts</label>
+      <textarea id="parked-note" rows="5" placeholder="What popped into your head?" aria-describedby="note-status"></textarea>
+      <small id="note-status">Saves as you type.</small>
+    </div>
+  </details>
+</header>
+<section id="app"></section>
+</main>
+<script>
+const app=document.querySelector('#app');
+const park=document.querySelector('#park');
+const home=document.querySelector('#home');
+const noteSummary=park.querySelector('summary');
+const parkedNote=document.querySelector('#parked-note');
+const noteStatus=document.querySelector('#note-status');
+const noteKey='start-now-parked-note';
+try {
+  parkedNote.value=localStorage.getItem(noteKey)||'';
+} catch {
+  noteStatus.textContent='Autosave is unavailable in this browser.';
+}
+parkedNote.addEventListener('input',()=>{
+  try {
+    localStorage.setItem(noteKey,parkedNote.value);
+    noteStatus.textContent='Saves as you type.';
+  } catch {
+    noteStatus.textContent='Your changes could not be saved in this browser.';
+  }
+});
+park.addEventListener('toggle',()=>{
+  if(park.open)parkedNote.focus();
+});
+function closeNote(){
+  if(!park.open||park.hasAttribute('data-closing'))return;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){
+    park.open=false;
+  }else{
+    park.setAttribute('data-closing','');
+  }
+  noteSummary.focus();
+}
+noteSummary.addEventListener('click',event=>{
+  if(!park.open)return;
+  event.preventDefault();
+  if(park.hasAttribute('data-closing')){
+    park.removeAttribute('data-closing');
+    parkedNote.focus();
+  }else closeNote();
+});
+park.addEventListener('animationend',event=>{
+  if(event.animationName!=='fold-note')return;
+  park.open=false;
+  park.removeAttribute('data-closing');
+});
+park.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&park.open){
+    event.preventDefault();
+    closeNote();
+  }
+});
+const key='start-now-v2';
+const wallResetMs=3*60*1000;
+const defaults={mode:'landing',goal:'',step:'',minutes:10,end:0,left:0,usualTime:'',expectedStart:null,startedAt:null};
+let state={...defaults};
+try {state={...defaults,...JSON.parse(localStorage.getItem(key))}} catch {}
+if(['guide','research'].includes(state.mode))state.mode='landing';
+let audio;
+home.onclick=()=>set('landing',{end:0,left:0,expectedStart:null,startedAt:null});
+function remember(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+function set(mode,update={}){Object.assign(state,update,{mode});remember();render();if(mode==='done')celebrate();app.querySelector('h1').focus()}
+function chime(){
+  if(audio?.state!=='running')return;
+  const oscillator=audio.createOscillator(),gain=audio.createGain();
+  oscillator.frequency.value=660;gain.gain.setValueAtTime(.15,audio.currentTime);
+  gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.65);
+  oscillator.connect(gain).connect(audio.destination);oscillator.start();oscillator.stop(audio.currentTime+.65);
+}
+function add(tag,text,cls){
+  const el=document.createElement(tag);el.textContent=text;if(cls)el.className=cls;
+  app.append(el);return el;
+}
+function title(text){add('h1',text).tabIndex=-1}
+function row(items){
+  const container=add('div','','row');
+  for(const [name,handler,primary] of items){
+    const button=document.createElement('button');button.textContent=name;
+    if(primary)button.className='primary';
+    button.onclick=handler;container.append(button);
+  }
+  return container;
+}
+function field(id,label,value,help){
+  const caption=add('label',label);caption.htmlFor=id;
+  if(help){
+    const heading=add('div','','field-heading');
+    heading.append(caption);
+    const toggle=document.createElement('button');
+    toggle.type='button';
+    toggle.className='field-help';
+    toggle.textContent='?';
+    toggle.setAttribute('aria-label','Help for '+label);
+    toggle.setAttribute('aria-expanded','false');
+    toggle.setAttribute('aria-controls',id+'-help');
+    heading.append(toggle);
+    const explanation=add('p',help,'help-copy');
+    explanation.id=id+'-help';
+    explanation.hidden=true;
+    toggle.onclick=()=>{
+      explanation.hidden=!explanation.hidden;
+      toggle.setAttribute('aria-expanded',String(!explanation.hidden));
+    };
+  }
+  const input=add('input','');input.id=id;input.value=value;return input;
+}
+function celebrate(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const burst=add('div','','confetti');
+  burst.setAttribute('aria-hidden','true');
+  const colors=['#deb958','#799d76','#bc765c','#79aab5'];
+  for(let i=0;i<24;i++){
+    const piece=document.createElement('span');
+    piece.style.setProperty('--x',((i%12)-5.5)*(i<12?19:30)+'px');
+    piece.style.setProperty('--y',(36+(i*29)%137)+'px');
+    piece.style.setProperty('--spin',(i%2===0?1:-1)*(120+i*21)+'deg');
+    piece.style.setProperty('--delay',((i*17)%95)+'ms');
+    piece.style.setProperty('--color',colors[i%colors.length]);
+    burst.append(piece);
+  }
+  setTimeout(()=>burst.remove(),1400);
+}
+function focus(){
+  const now=Date.now();
+  set('focus',{startedAt:now,end:now+state.minutes*60000});
+}
+function startRecap(){
+  if(!state.startedAt)return;
+  const earlierMinutes=Math.floor((state.expectedStart-state.startedAt)/60000);
+  if(state.expectedStart!==null&&earlierMinutes>0){
+    const hours=Math.floor(earlierMinutes/60);
+    const minutes=earlierMinutes%60;
+    const difference=[hours&&hours+' hr',minutes&&minutes+' min'].filter(Boolean).join(' ');
+    add('strong','You started '+difference+' earlier than you expected.','recap-win');
+  }
+}
+function startWallReset(){
+  const minutes=app.querySelector('#minutes');
+  if(!minutes.reportValidity())return;
+  const goal=app.querySelector('#goal'),step=app.querySelector('#step');
+  Object.assign(state,{goal:goal.value.trim()||'Finish the next part of my assignment',step:step.value.trim()||'Open the assignment and read the first question',minutes:minutes.valueAsNumber});
+  const usualTime=app.querySelector('#usual-time').value;
+  const now=Date.now();
+  let expectedStart=null;
+  if(usualTime){
+    const [hours,minutes]=usualTime.split(':').map(Number);
+    const today=new Date(now);
+    expectedStart=today.setHours(hours,minutes,0,0);
+  }
+  try{audio??=new AudioContext();audio.resume().catch(()=>{})}catch{}
+  set('reset',{end:now+wallResetMs,usualTime,expectedStart,startedAt:null});
+}
+function setup(){
+  title('What are you working on?');
+  const goal=field('goal','Finish line',state.goal,'Describe what done looks like. This is the goal you’ll see while you work.');goal.placeholder='Finish two Calc review problems';
+  const step=field('step','First move',state.step,'Choose one small action. You’ll see it right after the wall reset, before you lock in.');step.placeholder='Open the review and read problem 1';
+  goal.maxLength=150;step.maxLength=150;
+  const minutes=field('minutes','Focus length in minutes',state.minutes,'Choose how long the work timer runs after you press Lock in.');
+  Object.assign(minutes,{type:'number',min:1,max:480,step:1,required:true});
+  const presets=row([10,25,60,120].map(n=>[n+' min',()=>{minutes.value=n;refresh()}]));
+  presets.classList.add('presets');
+  const usualTime=field('usual-time','When would you usually start this today? (optional)',state.usualTime,'Enter the time you’d normally begin today. If you lock in sooner, the recap shows how much time you saved by starting sooner.');
+  usualTime.type='time';
+  usualTime.oninput=()=>{state.usualTime=usualTime.value;remember()};
+  row([['Start focus',startWallReset,true]]);
+  function refresh(){
+    presets.querySelectorAll('button').forEach((button,i)=>button.setAttribute('aria-pressed',String([10,25,60,120][i]===minutes.valueAsNumber)));
+    if(minutes.validity.valid)state.minutes=minutes.valueAsNumber;
+    remember();
+  }
+  minutes.oninput=refresh;
+  goal.oninput=()=>{state.goal=goal.value;remember()};
+  step.oninput=()=>{state.step=step.value;remember()};
+  refresh();
+}
+function clock(){const timer=add('div','','clock');timer.id='clock';timer.setAttribute('role','timer')}
+function render(){
+  document.body.dataset.phase=state.mode;
+  const landing=state.mode==='landing';
+  home.hidden=landing;
+  park.hidden=landing;
+  if(landing){
+    park.open=false;
+    park.removeAttribute('data-closing');
+  }
+  app.replaceChildren();app.className={landing:'landing',reset:'quiet',ready:'handoff',focus:'working',ended:'recap',done:'recap'}[state.mode]||'';
+  switch(state.mode){
+    case 'landing':
+      title('Ready to focus?');
+      add('p','Pick one thing to finish and ease into it with a three-minute reset.');
+      row([['Let’s lock in',()=>set('setup'),true]]);
+      break;
+    case 'setup': setup();break;
+    case 'reset':
+      title('Look away from the screen.');
+      add('p','Put your phone out of reach and look at a wall until you hear the chime.');
+      clock();
+      row([['Edit session',()=>set('setup')]]);break;
+    case 'ready':
+      add('p','First move','handoff-label');
+      title(state.step);
+      add('p',state.minutes+' minute focus block');
+      row([['Lock in',focus,true],['Edit session',()=>set('setup')]]);break;
+    case 'focus':
+      title(state.goal);clock();
+      row([['I got distracted',()=>set('paused',{left:Math.max(0,state.end-Date.now())}),true],['Finished the task',()=>set('done')]]);break;
+    case 'paused': {
+      title('Pick up where you left off.');clock();
+      const step=field('resume','What’s your next move?',state.step);step.maxLength=150;
+      step.oninput=()=>{if(step.value.trim()){state.step=step.value.trim();remember()}};
+      row([['Resume focus',()=>set('focus',{end:Date.now()+state.left}),true]]);break;
+    }
+    case 'ended':
+      title('Focus block complete.');startRecap();
+      row([['Finished the task',()=>set('done'),true],['Add 10 minutes',()=>set('focus',{end:Date.now()+600000})],['Plan another block',()=>set('setup')]]);break;
+    case 'done':
+      title('You finished it!');add('p','Congrats on reaching your finish line! 🎉');startRecap();
+      row([['New task',()=>set('setup',{...defaults,mode:'setup'}),true]]);break;
+  }
+  paint();
+}
+function paint(){
+  const timer=document.querySelector('#clock');
+  if(!timer)return;
+  const ms=state.mode==='paused'?state.left:state.end-Date.now();
+  const seconds=Math.max(0,Math.ceil(ms/1000));
+  const value=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
+  if(timer.textContent!==value)timer.textContent=value;
+}
+function tick(){
+  if(state.mode==='reset'&&Date.now()>=state.end){chime();set('ready')}
+  if(state.mode==='focus'&&Date.now()>=state.end){chime();set('ended')}
+  paint();
+}
+render();tick();setInterval(tick,200);document.addEventListener('visibilitychange',tick);
+</script>
+</html>
