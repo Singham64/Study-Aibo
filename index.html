@@ -67,7 +67,12 @@ body[data-view="home"] header {grid-area:1/2;justify-self:end}
 #home-stack {grid-area:1/1;display:grid;gap:10px;justify-items:start;min-width:0}
 body[data-view="home"] #controls {grid-column:1/-1;align-self:end}
 #home-card {margin-top:0}
-#greeting {font:600 clamp(1.04rem,2.1vw,1.35rem)/1.35 Georgia,serif;color:#533850;border-left:3px solid #b47b7c;padding-left:10px;margin-top:9px}
+#cat-speech{position:fixed;z-index:2;left:72%;top:calc(67% - 120px);transform:translate(-50%,-100%);width:max-content;max-width:min(280px,37vw);border-radius:17px;padding:11px 15px;font:600 1.04rem/1.4 Georgia,serif;background:#fff6eaf5;pointer-events:none}
+#cat-speech::after{content:"";position:absolute;left:50%;bottom:-7px;width:13px;height:13px;transform:rotate(45deg);background:#fff6ea}
+#cat-speech:not([hidden]){animation:speech-in .26s ease-out both}
+@keyframes speech-in{from{opacity:0;transform:translate(-50%,calc(-100% + 7px))}to{opacity:1;transform:translate(-50%,-100%)}}
+@media(max-width:700px){#cat-speech{left:68%;top:calc(59% - 78px);max-width:48vw;font-size:.94rem}}
+
 .sub-panel {width:min(380px,100%);position:relative;padding:14px 38px 14px 15px;background:#fff4e5f2}
 .sub-panel:not([hidden]) {animation:panel-in .26s cubic-bezier(.16,1,.3,1) both}
 .sub-panel h2 {font:700 1.16rem Georgia,serif;margin:0 0 8px}
@@ -97,7 +102,6 @@ html[data-motion=still] button {transition:none!important;transform:none!importa
 <section id="home-card" class="panel">
   <h1 id="cat-name" tabindex="-1">Gary</h1>
   <p id="cat-state" class="lead"></p>
-  <p id="greeting" role="status"></p>
   <div class="row home-buttons">
     <button id="rename" type="button" aria-expanded="false" aria-controls="name-panel">Rename</button>
     <button id="bedtime" type="button" aria-expanded="false" aria-controls="bed-panel">Tell Gary I’m going to sleep</button>
@@ -119,6 +123,7 @@ html[data-motion=still] button {transition:none!important;transform:none!importa
   </form>
 </section>
 </div>
+<div class="speech" id="cat-speech" role="status" hidden></div>
 <div class="speech" id="check-in" role="status" hidden></div>
 <section id="controls" class="panel">
   <div id="home-actions">
@@ -162,7 +167,7 @@ if(data.activity?.name==='Watching the ocean')data.activity.name='Watching the c
 if(data.activity?.name==='Studying on his tablet')data.activity.name='Studying with his books';
 function persist(){save(key,data)}
 let view=data.started!==null?'study':'home';
-let result=null, message='', checkUntil=0, peekStarted=0, nextCheck=Date.now()+checkEvery, arrival=0, departureActivity='';
+let result=null, homeSpeech=null, checkUntil=0, peekStarted=0, nextCheck=Date.now()+checkEvery, arrival=0, departureActivity='';
 const tosses=[];
 const departureMs=2700;
 let nextToss=0;
@@ -211,7 +216,11 @@ function wakeVisit(now){
   if(view!=='home'||!data.wake||data.wake.outcome)return;
   const outcome=wakeOutcome(now,data.wake.at);
   if(!outcome)return;
-  message='';
+  sayHome({
+    'on-time':'Ohayō! Coffee and a little breakfast. You made it! +2 coins',
+    grace:'Ohayō. A little late today. Come eat while it’s warm. +2 coins',
+    late:'Grab your coffee quickly, you’re lateee! Breakfast is over.'
+  }[outcome],now,12000);
   data.wake.outcome=outcome;
   data.wake.checked=now;
   data.bed=false;
@@ -240,6 +249,30 @@ function markMotion(){
   const still=data.motion==='off'||(data.motion==='auto'&&prefersStill.matches);
   document.documentElement.dataset.motion=still?'still':'live';
 }
+let checkLine=0;
+function sayHome(text,now=Date.now(),duration=6500,kind='event'){
+  homeSpeech={text,until:now+duration,kind};
+}
+function greetHome(now){
+  renewActivity(now);
+  if(activity(now)==='Sleeping by the window')return;
+  const act=activity(now);
+  const lines=act.includes('soup')||act==='Making breakfast'
+    ? ['Okaeri. Come warm up by the window.','Just a little more stirring…']
+    : act.includes('books')
+      ? ['Okaeri. Want to read together?','I think I’m getting the hang of this page.']
+      : ['Okaeri. Come sit by the window.','Oh, hi. The ocean looks nice today.'];
+  sayHome(pick(lines),now,5200,'greeting');
+}
+function paintSpeech(now){
+  if(homeSpeech&&(now>=homeSpeech.until||view!=='home'||
+    (homeSpeech.kind==='greeting'&&activity(now)==='Sleeping by the window')))homeSpeech=null;
+  const bubble=$('cat-speech');
+  const visible=!!homeSpeech&&!document.hidden;
+  if(bubble.hidden===visible)bubble.hidden=!visible;
+  const text=visible?homeSpeech.text:'';
+  if(bubble.textContent!==text)bubble.textContent=text;
+}
 const visibleCheck=now=>view==='study'&&now<checkUntil;
 function refresh(){
   const now=Date.now();
@@ -250,25 +283,9 @@ function refresh(){
   $('coins').textContent=balance+(balance===1?' coin':' coins');
   if(view==='home'){
     $('cat-state').textContent=moodCopy(now)+' · '+activity(now);
-    const wake=data.wake;
-    let greeting=message||'“Okaeri. Come sit by the window.”';
-    if(!message&&wake?.outcome&&now-wake.checked<20*minute){
-      greeting={
-        'on-time':'“Ohayō! I made you coffee and a little breakfast. You made it!” +2 coins',
-        grace:'“Ohayō. A little late today. Come eat while it’s warm.” +2 coins',
-        late:'“Grab your coffee quickly, you’re lateee!” Breakfast is over.'
-      }[wake.outcome];
-    }
-    const line=$('greeting');
-    if(line.textContent!==greeting){
-      line.textContent=greeting;
-      if(document.documentElement.dataset.motion==='live')line.animate?.(
-        [{opacity:.35,transform:'translateY(3px)'},{opacity:1,transform:'none'}],
-        {duration:250,easing:'ease-out'}
-      );
-    }
     for(const button of document.querySelectorAll('[data-treat]'))button.disabled=data.coins<1;
   }
+  paintSpeech(now);
   if(view==='study'){
     const time=duration(now-data.started);
     if($('timer').textContent!==time)$('timer').textContent=time;
@@ -276,7 +293,8 @@ function refresh(){
       nextCheck=now+checkEvery;
       peekStarted=now;
       checkUntil=now+9000;
-      $('check-in').textContent=data.name+' says, “Still with you. One thing at a time.”';
+      const lines=['Still with you. One thing at a time.','How’s it going up there? I’m right here.','One small step. I’ll keep an eye on the hill.'];
+      $('check-in').textContent=data.name+' says, “'+lines[checkLine++%lines.length]+'”';
     }
     $('check-in').hidden=!visibleCheck(now);
   }
@@ -309,8 +327,8 @@ function render(){
 }
 function home(sleep=false){
   view='home';
-  message=sleep?'“Oyasumi. See you in the morning.”':'';
-  if(sleep){data.bed=true;persist()}
+  homeSpeech=null;
+  if(sleep){data.bed=true;persist();sayHome('Oyasumi. See you in the morning.',Date.now(),3800)}
   wakeVisit(Date.now());
   render();
   $('cat-name').focus();
@@ -403,7 +421,7 @@ $('bed-form').onsubmit=event=>{
   data.lastWake=time;
   data.wake={at:nextWake(time,Date.now())};
   data.bed=true;
-  message='“Sleep well. I’ll put the coffee on before you’re up.”';
+  sayHome('Oyasumi. I’ll put the coffee on before you’re up.',Date.now(),4800);
   persist();
   showForm('bedtime','bed-panel',false);
   render();
@@ -416,7 +434,7 @@ for(const button of document.querySelectorAll('[data-treat]'))button.onclick=()=
   data.afterglow=Date.now()+20*minute;
   heldTreat=button.textContent.trim();
   treatAt=Date.now();
-  message=wasCloudy?'“That helped. Come sit with me for a minute?”':'“Arigatō! You picked my favorite.”';
+  sayHome(wasCloudy?'That helped. Come sit with me for a minute?':'Arigatō! You picked my favorite.');
   persist();
   refresh();
 };
@@ -461,6 +479,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 markMotion();
 wakeVisit(Date.now());
+if(view==='home'&&!homeSpeech)greetHome(Date.now());
 render();
 setInterval(refresh,400);
 
