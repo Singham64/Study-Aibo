@@ -549,6 +549,13 @@ if(view==='home'&&!homeSpeech)greetHome(Date.now());
 render();
 setInterval(refresh,400);
 
+function loadArt(path){
+  const image=new Image();
+  image.src=new URL(path,document.baseURI).href;
+  return image;
+}
+const art={book:loadArt('./assets/open-book.png'),ocean:loadArt('./assets/ocean-day.png')};
+const artReady=image=>image.complete&&image.naturalWidth>0;
 const canvas=$('hill');
 const ink=canvas.getContext('2d');
 const tau=Math.PI*2;
@@ -663,9 +670,13 @@ function cat(x,y,scale,act,labels,t){
     // Keep the book on the rug, forward of the chest and below the paw.
     ink.save();
     ink.translate(17,19);
-    shape('#a87579',[[22,24],[49,21],[73,30],[51,42],[25,43]]);
-    shape('#fff0cd',[[24,23],[48,26],[69,24],[66,34],[49,38],[25,35]]);
-    stroke('#ab867b',1.5,()=>{ink.moveTo(48,26);ink.lineTo(49,38);ink.moveTo(29,27);ink.lineTo(41,29);ink.moveTo(54,29);ink.lineTo(64,27)});
+    if(artReady(art.book)){
+      ink.drawImage(art.book,98,232,1340,624,20,22,55,25.6);
+    }else{
+      shape('#a87579',[[22,24],[49,21],[73,30],[51,42],[25,43]]);
+      shape('#fff0cd',[[24,23],[48,26],[69,24],[66,34],[49,38],[25,35]]);
+      stroke('#ab867b',1.5,()=>{ink.moveTo(48,26);ink.lineTo(49,38);ink.moveTo(29,27);ink.lineTo(41,29);ink.moveTo(54,29);ink.lineTo(64,27)});
+    }
     const pageProgress=t?Math.min(1,(t%6.5)/.72):1;
     const pageAngle=pageProgress*Math.PI;
     const rise=Math.sin(pageAngle)*12;
@@ -761,7 +772,19 @@ function insideCottage(w,h,night,t,now,scale){
   const ww=w*(w<700?.68:.43),wh=h*.38,wx=w-ww-w*.07,wy=h*.15;
   ink.fillStyle='#623f4d';ink.fillRect(wx-9,wy-9,ww+18,wh+22);
   ink.save();ink.beginPath();ink.rect(wx,wy,ww,wh);ink.clip();
-  seascape(wx,wy,ww,wh,night,t);
+  if(!night&&artReady(art.ocean)){
+    const ocean=art.ocean;
+    const sw=Math.min(ocean.naturalWidth,ocean.naturalHeight*ww/wh);
+    const sh=Math.min(ocean.naturalHeight,ocean.naturalWidth*wh/ww);
+    ink.drawImage(ocean,(ocean.naturalWidth-sw)*.64,(ocean.naturalHeight-sh)/2,sw,sh,wx,wy,ww,wh);
+    for(let i=0;i<8;i++){
+      const phase=(t*.23+i*.31)%1;
+      const px=wx+ww*((i*.411)%1), py=wy+wh*(.64+i*.043);
+      stroke('rgba(255,247,210,'+(Math.sin(Math.PI*phase)*.27)+')',1,()=>{
+        ink.moveTo(px,py);ink.lineTo(px+ww*(.025+phase*.04),py);
+      });
+    }
+  }else seascape(wx,wy,ww,wh,night,t);
   ink.restore();
   stroke('#745054',Math.max(4,w*.005),()=>{
     ink.moveTo(wx+ww*.51,wy);ink.lineTo(wx+ww*.51,wy+wh);
