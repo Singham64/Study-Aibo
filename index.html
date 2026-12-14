@@ -115,7 +115,6 @@ main .panel,main header .row{pointer-events:auto}
   <button type="button" data-action="pet" aria-label="Pet your cat"></button>
   <button type="button" data-action="tail" aria-label="Brush past the tail"></button>
   <button type="button" data-action="book" aria-label="Tap the book" hidden></button>
-  <button type="button" data-action="rug" aria-label="Sit beside your cat"></button>
 </div>
 <main>
 <header>
@@ -577,7 +576,7 @@ const catControls=$('cat-interactions');
 const targets=[...catControls.querySelectorAll('button')];
 const reactions={};
 let cursor=null, tailInside=false, lastBoop=0, boopCount=0;
-const reactionLength={nose:650,'left-ear':440,'right-ear':440,pet:1150,tail:520,book:1650,rug:1650};
+const reactionLength={nose:650,'left-ear':440,'right-ear':440,pet:1150,tail:520,book:1650};
 function react(action,now=Date.now()){
   if(view!=='home')return;
   if(action==='nose'){
@@ -585,9 +584,6 @@ function react(action,now=Date.now()){
     lastBoop=now;
   }
   reactions[action]=now;
-  if(action==='rug'&&activity(now)!=='Sleeping by the window'&&!homeSpeech){
-    sayHome('There’s room here.',now,3200);
-  }
 }
 function reaction(action,now){
   const elapsed=now-(reactions[action]??-Infinity);
@@ -624,15 +620,14 @@ document.addEventListener('pointermove',event=>{
   tailInside=!!tail;
 },{passive:true});
 document.addEventListener('pointerout',event=>{if(!event.relatedTarget){cursor=null;tailInside=false}});
-function positionCatControls(x,y,scale,rugX,rugY,act,faceY){
+function positionCatControls(x,y,scale,act,faceY){
   const layout={
     nose:[x-10*scale,y+(faceY+8)*scale,29,24],
     'left-ear':[x-48*scale,y+(faceY-38)*scale,29,36],
     'right-ear':[x+24*scale,y+(faceY-38)*scale,29,36],
     pet:[x-10*scale,y+(faceY-18)*scale,51,25],
     tail:[x+76*scale,y+2*scale,33,43],
-    book:[x+65*scale,y+49*scale,51,26],
-    rug:[rugX-74*scale,rugY,43,27]
+    book:[x+65*scale,y+49*scale,51,26]
   };
   for(const button of targets){
     const action=button.dataset.action;
@@ -936,13 +931,11 @@ function insideCottage(w,h,night,t,now,scale){
   if(act==='Sleeping by the window')oval('#ba8293',x,y+29*catScale,74*catScale,24*catScale);
   const sparkle=now-treatAt;
   const bounce=t&&sparkle<2100?Math.abs(Math.sin(sparkle/140))*8*(1-sparkle/2100):0;
-  const scoot=activity(now)==='Sleeping by the window'?0:
-    t?pulse('rug',now)*22:reaction('rug',now)!==null?16:0;
   const lean=t&&boopCount>1?pulse('nose',now)*9:0;
-  const catX=x+(scoot+lean)*catScale, catY=y-bounce;
+  const catX=x+lean*catScale, catY=y-bounce;
   const pose=sparkle<1900?'Enjoying a treat':act;
   const faceY=pose==='Sleeping by the window'?13:Math.sin(t*(pose.includes('Sweeping')?3:1.6))*2;
-  positionCatControls(catX,catY,catScale,x,rugY,pose,faceY);
+  positionCatControls(catX,catY,catScale,pose,faceY);
   cat(catX,catY,catScale,pose,moods(now),t,true);
   if(data.afterglow>now){
     for(let i=0;i<6;i++){
