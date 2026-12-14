@@ -54,7 +54,7 @@ input[type=text]{width:min(175px,100%)}
 @keyframes unfold{from{opacity:0;transform:perspective(400px) rotateX(-42deg) scale(.92)}to{opacity:1;transform:none}}
 #check-in{position:absolute;left:58%;top:42%;max-width:min(255px,40%);padding:9px 13px;border-radius:15px;font-size:.9rem}
 #check-in:not([hidden]){animation:unfold .3s ease-out both}
-#celebration{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+#celebration{position:fixed;z-index:3;inset:0;overflow:hidden;pointer-events:none}
 #celebration i{position:absolute;left:50%;top:36%;width:7px;height:10px;border-radius:2px;background:var(--color);animation:confetti 1.2s ease-out both}
 @keyframes confetti{0%{opacity:0;transform:translate(0,0)}15%,65%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--spin))}}
 #timer{font-variant-numeric:tabular-nums;font-weight:550}
@@ -96,10 +96,27 @@ html[data-motion=still] button {transition:none!important;transform:none!importa
 #settings-panel #name-panel {margin-top:9px;padding:11px 30px 11px 11px;background:#fffaf0;border-radius:13px;position:relative}
 #settings-panel #name-panel h3 {font:700 1rem Georgia,serif;margin:0 0 8px}
 #settings-panel #new-name {max-width:100%}
+#cat-interactions{position:fixed;inset:0;z-index:1;pointer-events:none}
+#cat-interactions button{position:absolute;pointer-events:auto;appearance:none;padding:0;border:0;border-radius:50%;background:transparent;box-shadow:none;transform:none}
+#cat-interactions button:hover,#cat-interactions button:active{background:transparent;box-shadow:none;transform:none}
+#cat-interactions button:focus-visible{outline:2px solid #fff2bc;outline-offset:2px}
+#cat-interactions [data-action="pet"]{cursor:grab;touch-action:none}
+#cat-interactions [data-action="pet"]:active{cursor:grabbing}
+main{pointer-events:none;z-index:2}
+main .panel,main header .row{pointer-events:auto}
 </style>
 </head>
 <body>
 <canvas id="hill" aria-hidden="true"></canvas>
+<div id="cat-interactions" role="group" aria-label="Interact with your cat" hidden>
+  <button type="button" data-action="nose" aria-label="Boop the nose"></button>
+  <button type="button" data-action="left-ear" aria-label="Tap the left ear"></button>
+  <button type="button" data-action="right-ear" aria-label="Tap the right ear"></button>
+  <button type="button" data-action="pet" aria-label="Pet your cat"></button>
+  <button type="button" data-action="tail" aria-label="Brush past the tail"></button>
+  <button type="button" data-action="book" aria-label="Tap the book" hidden></button>
+  <button type="button" data-action="rug" aria-label="Sit beside your cat"></button>
+</div>
 <main>
 <header>
   <div class="row">
@@ -556,6 +573,84 @@ function loadArt(path){
 }
 const art={book:loadArt('./assets/open-book.png'),ocean:loadArt('./assets/ocean-day.png')};
 const artReady=image=>image.complete&&image.naturalWidth>0;
+const catControls=$('cat-interactions');
+const targets=[...catControls.querySelectorAll('button')];
+const reactions={};
+let cursor=null, tailInside=false, lastBoop=0, boopCount=0;
+const reactionLength={nose:650,'left-ear':440,'right-ear':440,pet:1150,tail:520,book:1650,rug:1650};
+function react(action,now=Date.now()){
+  if(view!=='home')return;
+  if(action==='nose'){
+    boopCount=now-lastBoop<1400?boopCount+1:1;
+    lastBoop=now;
+  }
+  reactions[action]=now;
+  if(action==='rug'&&activity(now)!=='Sleeping by the window'&&!homeSpeech){
+    sayHome('There’s room here.',now,3200);
+  }
+}
+function reaction(action,now){
+  const elapsed=now-(reactions[action]??-Infinity);
+  return elapsed>=0&&elapsed<reactionLength[action]?elapsed/reactionLength[action]:null;
+}
+function pulse(action,now){
+  const p=reaction(action,now);
+  return p===null?0:Math.sin(Math.PI*p);
+}
+let petDrag=null;
+const petButton=targets.find(button=>button.dataset.action==='pet');
+for(const button of targets)button.onclick=event=>{
+  const action=button.dataset.action;
+  if(action==='pet'&&event.detail>0&&petDrag?.moved){petDrag=null;return}
+  react(action);
+};
+petButton.onpointerdown=event=>{
+  if(!event.isPrimary||event.button!==0)return;
+  petDrag={id:event.pointerId,x:event.clientX,y:event.clientY,moved:false};
+  petButton.setPointerCapture?.(event.pointerId);
+};
+petButton.onpointermove=event=>{
+  if(petDrag?.id!==event.pointerId||!(event.buttons&1))return;
+  if(Math.hypot(event.clientX-petDrag.x,event.clientY-petDrag.y)>10){
+    petDrag.x=event.clientX;petDrag.y=event.clientY;petDrag.moved=true;
+    react('pet');
+  }
+};
+petButton.onpointercancel=()=>{petDrag=null};
+document.addEventListener('pointermove',event=>{
+  cursor=event.pointerType==='touch'?null:{x:event.clientX,y:event.clientY};
+  const tail=event.target.closest?.('[data-action="tail"]');
+  if(tail&&!tailInside&&cursor)react('tail');
+  tailInside=!!tail;
+},{passive:true});
+document.addEventListener('pointerout',event=>{if(!event.relatedTarget){cursor=null;tailInside=false}});
+function positionCatControls(x,y,scale,rugX,rugY,act,faceY){
+  const layout={
+    nose:[x-10*scale,y+(faceY+8)*scale,29,24],
+    'left-ear':[x-48*scale,y+(faceY-38)*scale,29,36],
+    'right-ear':[x+24*scale,y+(faceY-38)*scale,29,36],
+    pet:[x-10*scale,y+(faceY-18)*scale,51,25],
+    tail:[x+76*scale,y+2*scale,33,43],
+    book:[x+65*scale,y+49*scale,51,26],
+    rug:[rugX-74*scale,rugY,43,27]
+  };
+  for(const button of targets){
+    const action=button.dataset.action;
+    const [cx,cy,w,h]=layout[action];
+    const width=Math.max(23,w*scale),height=Math.max(23,h*scale);
+    const shown=action!=='book'||act.includes('books');
+    button.hidden=!shown;
+    const placement=[Math.round(cx-width/2),Math.round(cy-height/2),Math.round(width),Math.round(height)];
+    const stamp=placement.join(',');
+    if(button.dataset.placement===stamp)continue;
+    button.dataset.placement=stamp;
+    button.style.left=placement[0]+'px';
+    button.style.top=placement[1]+'px';
+    button.style.width=placement[2]+'px';
+    button.style.height=placement[3]+'px';
+  }
+}
+
 const canvas=$('hill');
 const ink=canvas.getContext('2d');
 const tau=Math.PI*2;
@@ -592,40 +687,57 @@ function paw(x,y,shoulderX=24,shoulderY=25){
     ink.moveTo(x+5,y-2);ink.lineTo(x+6,y);
   });
 }
-function cat(x,y,scale,act,labels,t){
+function cat(x,y,scale,act,labels,t,interactive=false){
+  const now=Date.now();
+  const boop=interactive?reaction('nose',now):null;
+  const pet=interactive?reaction('pet',now):null;
+  const tapBook=interactive&&reaction('book',now)!==null;
+  const tailCurl=interactive&&t?pulse('tail',now):0;
+  const earAngle=side=>interactive&&t
+    ? Math.sin((reaction(side,now)??0)*Math.PI*3)*pulse(side,now)*.32
+    : 0;
+
   ink.save();ink.translate(x,y);ink.scale(scale,scale);
   const tired=labels.includes('Sleepy')||labels.includes('Tired');
   const cloudy=labels.includes('Cloudy');
   const sleeping=act==='Sleeping by the window';
   const sway=Math.sin(t*(act.includes('Sweeping')?3:1.6));
-  const faceY=sleeping?13:sway*2;
+  const faceY=(sleeping?13:sway*2)+(interactive&&t?pulse('nose',now)*3-pulse('pet',now)*3:0);
   const celebrating=act==='Enjoying a treat';
   const holding=celebrating||act.includes('soup')||act.includes('breakfast')||
     act.includes('Sweeping')||act.includes('Vacuuming')||act.includes('books');
   const breath=t?Math.sin(t*2.2)*1.25:0;
-  const closed=sleeping||(t!==0&&t%5.2>5.0);
-  const glance=act.includes('clouds')?2.5:Math.sin(t*1.2)*1.2;
+  const closed=(sleeping&&boop===null)||pet!==null&&pet>.18&&pet<.8||boop!==null&&boop>.43&&boop<.77||t!==0&&t%5.2>5.0;
+  const cursorDx=cursor?(cursor.x-x)/scale:0,cursorDy=cursor?(cursor.y-y)/scale:0;
+  const nearby=interactive&&cursor&&Math.hypot(cursorDx,cursorDy)<145;
+  const glance=tapBook?-2.4:nearby?Math.max(-3,Math.min(3,cursorDx*.09)):act.includes('clouds')?2.5:Math.sin(t*1.2)*1.2;
+  const eyeY=tapBook?-1.5:nearby?Math.max(-1.5,Math.min(1.5,cursorDy*.05)):0;
+  const cross=boop!==null&&boop<.43?(boopCount>1?6:4.5):0;
   oval('#4a334c24',2,47,78,10);
   stroke('#924c3f',17,()=>{
-    ink.moveTo(42,29);ink.bezierCurveTo(85,31,91,-7+Math.sin(t)*6,70,-11);
+    ink.moveTo(42,29);ink.bezierCurveTo(85,31,91-tailCurl*13,-7+Math.sin(t)*6+tailCurl*14,70-tailCurl*17,-11+tailCurl*22);
   });
   oval('#b96b4c',16,sleeping?32:27,sleeping?56:41,(sleeping?18:22)+breath);
   oval('#e5a371',16,30,29,19);
   oval('#f0bd8b',-27,41,16,7);
   if(!holding)oval('#f0bd8b',8,41,16,7);
   ink.translate(-10,faceY);
-  shape('#a95847',[[-42,-13],[-45,-60],[-13,-31]]);
-  shape('#a95847',[[37,-15],[43,-57],[11,-32]]);
-  shape('#e9a3a1',[[-39,-29],[-40,-48],[-21,-31]]);
-  shape('#e9a3a1',[[34,-29],[38,-46],[22,-32]]);
+  for(const side of [-1,1]){
+    ink.save();ink.translate(side*29,-22);
+    ink.rotate(earAngle(side===-1?'left-ear':'right-ear')*side);
+    shape('#a95847',[[side*13,9],[side*16,-38],[-side*16,-9]]);
+    shape('#e9a3a1',[[side*10,-7],[side*11,-26],[-side*8,-9]]);
+    ink.restore();
+  }
   oval('#d08760',0,-6,44,34);
   oval('#f3c79b',-13,12,20,14);oval('#f3c79b',13,12,20,14);
   for(const n of [-1,1]){
     if(closed){
       stroke('#462d36',3,()=>{ink.moveTo(n*17-5,-3);ink.quadraticCurveTo(n*17,-.5,n*17+5,-3)});
     }else{
-      oval('#49323b',n*17+glance,-5,5.5,tired?6:8);
-      oval('#fff6db',n*17+glance+1,-7.5,1.7,2.3);
+      const pupil=n*17+glance-n*cross;
+      oval('#49323b',pupil,-5+eyeY,5.5,tired?6:8);
+      oval('#fff6db',pupil+1,-7.5+eyeY,1.7,2.3);
     }
     stroke('#70454b',1.6,()=>{
       ink.moveTo(n*29,5);ink.lineTo(n*54,2);
@@ -633,7 +745,7 @@ function cat(x,y,scale,act,labels,t){
     });
     oval('#db8d82',n*25,9,5,2);
   }
-  shape('#9b515b',[[-5,5],[5,5],[0,10]]);
+  shape('#9b515b',boop!==null?[[-4,4],[4,4],[0,8]]:[[-5,5],[5,5],[0,10]]);
   stroke('#754348',1.6,()=>{ink.moveTo(-7,13);ink.quadraticCurveTo(-4,16,0,11);ink.quadraticCurveTo(4,16,7,13)});
   ink.translate(10,-faceY);
   if(act.includes('soup')||act.includes('breakfast')){
@@ -677,7 +789,7 @@ function cat(x,y,scale,act,labels,t){
       shape('#fff0cd',[[24,23],[48,26],[69,24],[66,34],[49,38],[25,35]]);
       stroke('#ab867b',1.5,()=>{ink.moveTo(48,26);ink.lineTo(49,38);ink.moveTo(29,27);ink.lineTo(41,29);ink.moveTo(54,29);ink.lineTo(64,27)});
     }
-    const pageProgress=t?Math.min(1,(t%6.5)/.72):1;
+    const pageProgress=t&&!tapBook?Math.min(1,(t%6.5)/.72):1;
     const pageAngle=pageProgress*Math.PI;
     const rise=Math.sin(pageAngle)*12;
     const reach=Math.cos(pageAngle)*19;
@@ -824,7 +936,14 @@ function insideCottage(w,h,night,t,now,scale){
   if(act==='Sleeping by the window')oval('#ba8293',x,y+29*catScale,74*catScale,24*catScale);
   const sparkle=now-treatAt;
   const bounce=t&&sparkle<2100?Math.abs(Math.sin(sparkle/140))*8*(1-sparkle/2100):0;
-  cat(x,y-bounce,catScale,sparkle<1900?'Enjoying a treat':act,moods(now),t);
+  const scoot=activity(now)==='Sleeping by the window'?0:
+    t?pulse('rug',now)*22:reaction('rug',now)!==null?16:0;
+  const lean=t&&boopCount>1?pulse('nose',now)*9:0;
+  const catX=x+(scoot+lean)*catScale, catY=y-bounce;
+  const pose=sparkle<1900?'Enjoying a treat':act;
+  const faceY=pose==='Sleeping by the window'?13:Math.sin(t*(pose.includes('Sweeping')?3:1.6))*2;
+  positionCatControls(catX,catY,catScale,x,rugY,pose,faceY);
+  cat(catX,catY,catScale,pose,moods(now),t,true);
   if(data.afterglow>now){
     for(let i=0;i<6;i++){
       const a=i*tau/6+t*.45;
@@ -842,6 +961,7 @@ function paintScene(){
     canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
   }
   const now=Date.now(), still=document.documentElement.dataset.motion==='still';
+  catControls.hidden=view!=='home';
   const seconds=still?0:now/1000;
   const night=nightTask(now)&&activity(now)!=='Making breakfast'&&activity(now)!=='Serving breakfast';
   const y=h*.72,x=w*(w<650?.58:.63), scale=Math.min(1.35,Math.max(.7,w/900));
